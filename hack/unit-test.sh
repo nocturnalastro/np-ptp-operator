@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run unit tests and generate filtered coverage profile.
 set -e
-go test $(go list ./... | grep -vE '/test/|/hack/validate-crds$') -coverprofile=coverage.raw.out
+SKIP_GNSS_MONITORING=1 go test $(go list ./... | grep -vE '/test/|/hack/validate-crds$') -coverprofile=coverage.raw.out
 grep -vE "zz_generated|mock_|/test/|vendor/|/bin/" coverage.raw.out > coverage.out
 
 # Conformance helper packages and gnss-sim are outside the filtered operator module

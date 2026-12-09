@@ -1,11 +1,9 @@
 FROM docker.io/golang:1.26.0 AS builder
-RUN apt-get update && apt-get install -y binutils-gold && rm -rf /var/lib/apt/lists/*
 WORKDIR /go/src/github.com/k8snetworkplumbingwg/ptp-operator
-COPY .. .
-ENV GO111MODULE=off
+COPY . .
 ENV GOMAXPROCS=16
 
-RUN make -j 16
+RUN ./hack/build.sh ptp-operator
 
 FROM quay.io/centos/centos:stream9
 COPY --from=builder /go/src/github.com/k8snetworkplumbingwg/ptp-operator/build/_output/bin/ptp-operator /usr/local/bin/

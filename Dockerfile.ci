@@ -2,7 +2,7 @@ FROM registry.ci.openshift.org/ocp/builder:rhel-9-golang-1.26-openshift-5.1 AS b
 WORKDIR /go/src/github.com/k8snetworkplumbingwg/ptp-operator
 COPY . .
 ENV GO111MODULE=off
-RUN make
+RUN ./hack/build.sh ptp-operator
 
 FROM registry.ci.openshift.org/ocp/5.1:base-rhel9
 COPY --from=builder /go/src/github.com/k8snetworkplumbingwg/ptp-operator/build/_output/bin/ptp-operator /usr/local/bin/

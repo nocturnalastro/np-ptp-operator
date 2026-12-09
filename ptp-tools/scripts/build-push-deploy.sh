@@ -271,16 +271,18 @@ if [[ -n "$LPTPD_SPEC" ]]; then
   LPTPD_DEST="/go/src/github.com/k8snetworkplumbingwg/linuxptp-daemon"
   LPTPD_CLONE=$(git_clone_cmd "https://github.com/${LPTPD_REPO}.git" "${LPTPD_BRANCH}" "${LPTPD_DEST}")
   LPTPD_CLONE_SED="${LPTPD_CLONE//&/\\&}"
-  sed "s|RUN git clone -b [^ ]* https://github.com/[^ ]*  *${LPTPD_DEST}|${LPTPD_CLONE_SED}|" \
+  sed -e "s|^COPY \. \.$|${LPTPD_CLONE_SED}|" \
+    -e '\|^RUN \./hack/build\.sh linuxptp-daemon$|c RUN make clean && make -j 16' \
     "${BACKUP_DIR}/Dockerfile.lptpd" > "${TOOLS_DIR}/Dockerfile.lptpd"
   echo "  lptpd: ${LPTPD_CLONE#RUN }"
 fi
 
 if [[ -n "$CEP_SPEC" ]]; then
-  CEP_DEST="/go/src/github.com/redhat-cne/cloud-event-proxy"
+  CEP_DEST="/go/src/github.com/k8snetworkplumbingwg/linuxptp-daemon"
   CEP_CLONE=$(git_clone_cmd "https://github.com/${CEP_REPO}.git" "${CEP_BRANCH}" "${CEP_DEST}")
   CEP_CLONE_SED="${CEP_CLONE//&/\\&}"
-  sed "s|RUN git clone -b [^ ]* https://github.com/[^ ]*  *${CEP_DEST}|${CEP_CLONE_SED}|" \
+  sed -e "s|^COPY \. \.$|${CEP_CLONE_SED}|" \
+    -e '\|^RUN \./hack/build\.sh cloud-event-proxy$|c RUN if [ -d cmd/cloud-event-proxy ]; then make -j 16; else make build-only && mkdir -p bin && cp build/cloud-event-proxy bin/cloud-event-proxy; fi' \
     "${BACKUP_DIR}/Dockerfile.cep" > "${TOOLS_DIR}/Dockerfile.cep"
   echo "  cep:   ${CEP_CLONE#RUN }"
 fi

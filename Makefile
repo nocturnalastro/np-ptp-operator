@@ -146,10 +146,10 @@ coverage-gate: ## Compare coverage against a base ref (default: main)
 ##@ Build
 
 build: generate fmt vet ## Build manager binary.
-	go build -o bin/manager main.go
+	go build -o bin/manager ./cmd/ptp-operator
 
 run: manifests generate fmt vet ## Run a controller from your host.
-	go run ./main.go
+	go run ./cmd/ptp-operator
 
 docker-build: #test ## Build docker image with the manager.
 	$(CONTAINER_TOOL) build $(BUILDARCH) -t ${IMG} .
@@ -422,7 +422,7 @@ common-deps-update:	controller-gen kustomize
 
 .PHONY: bin
 bin:
-	hack/build.sh
+	GO_BUILD_TAGS="$(GO_BUILD_TAGS)" hack/build.sh
 
 image:
 	$(CONTAINER_TOOL) build -t openshift.io/ptp-operator -f Dockerfile.rhel7 .
@@ -442,3 +442,23 @@ buildtest:
 
 buildimage: buildtest
 	./scripts/image.sh
+
+##@ Linux PTP daemon and cloud event proxy
+
+DAEMON_IMG ?= ghcr.io/k8snetworkplumbingwg/linuxptp-daemon-image:latest
+# Set GO_BUILD_TAGS=pprof to enable profiling in both binaries.
+GO_BUILD_TAGS ?=
+
+.PHONY: daemon-image daemon-push daemon-clean
+daemon-image: ## Build the daemon container image.
+	CONTAINER_TOOL="$(CONTAINER_TOOL)" IMG="$(DAEMON_IMG)" GO_BUILD_TAGS="$(GO_BUILD_TAGS)" ./hack/daemon-build-image.sh
+
+daemon-push: ## Push the daemon container image.
+	$(CONTAINER_TOOL) push "$(DAEMON_IMG)"
+
+daemon-clean: ## Remove the daemon and cloud event proxy binaries.
+	rm -f bin/ptp bin/cloud-event-proxy
+
+.PHONY: lint
+lint: ## Lint all Go packages in the monorepo.
+	golangci-lint run ./...
